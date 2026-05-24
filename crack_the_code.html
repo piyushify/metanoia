@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crack the Code</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #09090b;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: #f8fafc;
+            overflow: hidden;
+            user-select: none;
+            background: radial-gradient(circle at top right, #1e1b4b, #09090b), 
+                        radial-gradient(circle at bottom left, #312e81, #09090b);
+            background-size: cover;
+        }
+        .glass {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+        .glass-panel {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .mono { font-family: 'JetBrains Mono', monospace; }
+        
+        .progress-bar {
+            height: 6px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 9999px;
+            overflow: hidden;
+            box-shadow: inset 0 1px 2px rgba(0,0,0,0.5);
+        }
+        #progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #6366f1, #a855f7);
+            width: 0%;
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 9999px;
+            box-shadow: 0 0 10px rgba(168, 85, 247, 0.5);
+        }
+        
+        .clue-card {
+            background: linear-gradient(145deg, rgba(30, 41, 59, 0.7), rgba(15, 23, 42, 0.9));
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: transform 0.2s ease, border-color 0.2s ease;
+        }
+        .clue-card:hover {
+            border-color: rgba(99, 102, 241, 0.3);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(0,0,0,0.3);
+        }
+
+        .input-glow:focus {
+            box-shadow: 0 0 25px rgba(99, 102, 241, 0.25);
+            border-color: rgba(99, 102, 241, 0.6);
+            background: rgba(15, 23, 42, 0.8);
+        }
+
+        @keyframes pulse-soft {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+        .animate-pulse-soft { animation: pulse-soft 3s infinite; }
+
+        .custom-scroll::-webkit-scrollbar { width: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 10px; }
+        .custom-scroll::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.2); }
+
+        .disqualified-border {
+            border-color: #ef4444 !important;
+            box-shadow: 0 0 40px rgba(239, 68, 68, 0.2) inset, 0 0 20px rgba(239, 68, 68, 0.3);
+        }
+        
+        .status-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+        .dot-green { background-color: #34d399; box-shadow: 0 0 8px #34d399; }
+        .dot-yellow { background-color: #fbbf24; box-shadow: 0 0 8px #fbbf24; }
+        .dot-red { background-color: #f87171; box-shadow: 0 0 8px #f87171; }
+        
+        .shake { animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both; border-color: #f43f5e !important; }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4 sm:p-8">
+
+    <!-- Background Elements -->
+    <div class="fixed top-[-10%] right-[-10%] w-[40%] h-[40%] bg-indigo-600/20 blur-[120px] rounded-full pointer-events-none z-0"></div>
+    <div class="fixed bottom-[-10%] left-[-10%] w-[40%] h-[40%] bg-purple-600/20 blur-[120px] rounded-full pointer-events-none z-0"></div>
+
+    <!-- Initialization Screen -->
+    <div id="init-screen" class="glass p-8 md:p-10 max-w-3xl w-full rounded-3xl z-20 overflow-hidden flex flex-col max-h-[90vh]">
+        <div class="text-center mb-8 flex-shrink-0">
+            <div class="mb-4 inline-flex p-4 bg-indigo-500/10 rounded-2xl border border-indigo-500/20 shadow-[0_0_15px_rgba(99,102,241,0.2)]">
+                <svg class="w-10 h-10 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+            </div>
+            <h1 class="text-4xl md:text-5xl font-extrabold tracking-tight mb-2 text-white">CRACK THE CODE</h1>
+            <p class="text-indigo-400 font-bold tracking-widest text-xs md:text-sm uppercase">Secure Terminal Access Initiation</p>
+        </div>
+        
+        <div class="custom-scroll overflow-y-auto pr-4 space-y-6 mb-8 text-sm md:text-base flex-1">
+            <!-- Game Info -->
+            <section class="glass-panel p-6 rounded-2xl">
+                <h3 class="text-indigo-300 font-bold uppercase tracking-wider mb-3 flex items-center text-xs">
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    Mission Objective
+                </h3>
+                <p class="text-slate-300 leading-relaxed">
+                    You are tasked with bypassing <span class="text-white font-bold">10 security nodes</span>. Each node is protected by a multi-digit numeric key. Use the provided cryptanalysis clues to deduce the exact sequence and unlock the system.
+                </p>
+            </section>
+
+            <!-- How to Proceed -->
+            <section>
+                <h3 class="text-indigo-300 font-bold uppercase tracking-wider mb-4 flex items-center text-xs pl-2">
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                    Standard Operating Procedure
+                </h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="glass-panel p-4 rounded-xl flex items-start">
+                        <span class="text-indigo-400 font-black text-lg mr-3 mt-0.5 opacity-80">01</span>
+                        <p class="text-slate-300 text-sm">Enter Fullscreen to initialize the secure session.</p>
+                    </div>
+                    <div class="glass-panel p-4 rounded-xl flex items-start">
+                        <span class="text-indigo-400 font-black text-lg mr-3 mt-0.5 opacity-80">02</span>
+                        <p class="text-slate-300 text-sm">Analyze the hint data provided for each node.</p>
+                    </div>
+                    <div class="glass-panel p-4 rounded-xl flex items-start">
+                        <span class="text-indigo-400 font-black text-lg mr-3 mt-0.5 opacity-80">03</span>
+                        <p class="text-slate-300 text-sm">Input the deduced code and execute verification.</p>
+                    </div>
+                    <div class="glass-panel p-4 rounded-xl flex items-start">
+                        <span class="text-indigo-400 font-black text-lg mr-3 mt-0.5 opacity-80">04</span>
+                        <p class="text-slate-300 text-sm">Breach all 10 nodes to stop the timer and secure your rank.</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <button id="start-btn" class="w-full flex-shrink-0 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-extrabold py-5 rounded-2xl transition-all shadow-[0_0_20px_rgba(99,102,241,0.4)] hover:shadow-[0_0_30px_rgba(99,102,241,0.6)] active:scale-[0.98] mt-auto uppercase tracking-wider text-sm md:text-base flex justify-center items-center">
+            <svg class="w-5 h-5 mr-2 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            Initialize System & Start
+        </button>
+    </div>
+
+    <!-- Main Game Screen -->
+    <div id="game-screen" class="hidden glass p-4 sm:p-8 max-w-6xl w-full rounded-3xl z-20 relative mx-auto flex flex-col lg:flex-row gap-6 lg:gap-8 h-[90vh] lg:h-[85vh]">
+        
+        <!-- Left Panel: Challenge Area -->
+        <div class="flex-1 flex flex-col min-w-0 h-full">
+            <div class="flex justify-between items-end mb-4 px-2 flex-shrink-0">
+                <div>
+                    <span class="text-[10px] font-bold text-indigo-400 uppercase tracking-widest block mb-1">Current Node</span>
+                    <h2 id="level-display" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Level 01</h2>
+                </div>
+                <div class="text-right">
+                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-1">Elapsed Time</span>
+                    <div id="timer-display" class="mono text-2xl sm:text-3xl font-bold text-white tracking-tight">00:00:00</div>
+                </div>
+            </div>
+
+            <div class="progress-bar mb-6 mx-2 flex-shrink-0">
+                <div id="progress-fill"></div>
+            </div>
+
+            <div id="challenge-area" class="flex-1 flex flex-col space-y-6 min-h-0">
+                <!-- Clues Box -->
+                <div class="glass-panel rounded-2xl p-4 sm:p-6 flex-1 flex flex-col min-h-0 overflow-hidden relative">
+                    <div class="flex justify-between items-center mb-4 flex-shrink-0">
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center">
+                            <svg class="w-4 h-4 mr-2 text-indigo-400" fill="currentColor" viewBox="0 0 20 20"><path d="M7 3a1 1 0 000 2h6a1 1 0 100-2H7zM4 7a1 1 0 011-1h10a1 1 0 110 2H5a1 1 0 01-1-1zM2 11a2 2 0 012-2h12a2 2 0 012 2v4a2 2 0 01-2 2H4a2 2 0 01-2-2v-4z"></path></svg>
+                            Analysis Data
+                        </p>
+                        <span class="text-[10px] bg-indigo-500/10 text-indigo-300 px-2 py-1 rounded border border-indigo-500/20 font-mono tracking-widest">DECRYPTED</span>
+                    </div>
+                    <div id="clues-container" class="space-y-3 overflow-y-auto pr-2 custom-scroll flex-1"></div>
+                </div>
+                
+                <!-- Input Area -->
+                <div class="glass-panel rounded-2xl p-6 flex flex-col items-center relative overflow-hidden flex-shrink-0">
+                    <div class="absolute inset-0 bg-gradient-to-b from-transparent to-indigo-900/10 pointer-events-none"></div>
+                    <div class="w-full max-w-sm relative z-10">
+                        <label for="user-input" class="sr-only">Enter Code</label>
+                        <input type="text" id="user-input" 
+                               class="w-full bg-black/40 border border-indigo-500/30 rounded-2xl px-6 py-4 text-center text-3xl sm:text-4xl mono font-bold tracking-[0.4em] text-white focus:outline-none input-glow transition-all placeholder:text-slate-700" 
+                               placeholder="????" autocomplete="off" inputmode="numeric">
+                    </div>
+                    <button id="submit-btn" class="mt-4 w-full max-w-sm py-4 bg-white text-slate-900 rounded-2xl font-extrabold hover:bg-indigo-50 transition-all shadow-[0_0_20px_rgba(255,255,255,0.2)] active:scale-95 text-sm uppercase tracking-widest relative z-10">
+                        Verify Sequence
+                    </button>
+                    <div class="mt-4 h-6 flex items-center justify-center w-full relative z-10">
+                        <p id="feedback" class="text-sm font-bold tracking-wide transition-all"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Panel: Rules & Legend -->
+        <div class="w-full lg:w-80 flex flex-col space-y-4 flex-shrink-0 h-full overflow-hidden">
+            <!-- Rules/Legend Card -->
+            <div class="glass-panel rounded-2xl p-5 flex-1 overflow-y-auto custom-scroll flex flex-col">
+                <h3 class="text-white font-bold uppercase tracking-wider mb-4 flex items-center text-sm border-b border-white/10 pb-3 flex-shrink-0">
+                    <svg class="w-4 h-4 mr-2 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    Reference Guide
+                </h3>
+                
+                <div class="space-y-5 flex-1">
+                    <div>
+                        <h4 class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3">Logic Legend</h4>
+                        <div class="space-y-3">
+                            <div class="bg-black/30 p-3.5 rounded-xl border border-white/5">
+                                <div class="flex items-center mb-1.5">
+                                    <span class="status-dot dot-green mr-2"></span>
+                                    <span class="text-emerald-400 font-bold text-xs uppercase tracking-wide">Correct & Well Placed</span>
+                                </div>
+                                <p class="text-[11px] text-slate-400 pl-5 leading-relaxed">Digit is in the code and in the exact position shown.</p>
+                            </div>
+                            <div class="bg-black/30 p-3.5 rounded-xl border border-white/5">
+                                <div class="flex items-center mb-1.5">
+                                    <span class="status-dot dot-yellow mr-2"></span>
+                                    <span class="text-amber-400 font-bold text-xs uppercase tracking-wide">Correct, Wrongly Placed</span>
+                                </div>
+                                <p class="text-[11px] text-slate-400 pl-5 leading-relaxed">Digit is in the code but belongs in a different position.</p>
+                            </div>
+                            <div class="bg-black/30 p-3.5 rounded-xl border border-white/5">
+                                <div class="flex items-center mb-1.5">
+                                    <span class="status-dot dot-red mr-2"></span>
+                                    <span class="text-rose-400 font-bold text-xs uppercase tracking-wide">Nothing is Correct</span>
+                                </div>
+                                <p class="text-[11px] text-slate-400 pl-5 leading-relaxed">None of the digits shown are part of the final code.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Warning Card -->
+            <div class="bg-rose-500/10 rounded-2xl p-5 border border-rose-500/20 flex-shrink-0">
+                <h4 class="text-rose-400 font-bold uppercase tracking-wider mb-2 flex items-center text-xs">
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                    System Monitoring
+                </h4>
+                <p class="text-rose-300/80 text-[11px] leading-relaxed">
+                    Strict anti-cheat protocols active. Exiting fullscreen, switching tabs, or losing window focus will trigger <strong>IMMEDIATE DISQUALIFICATION</strong>.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Result Screen -->
+    <div id="result-screen" class="hidden glass p-10 max-w-lg w-full text-center rounded-[2.5rem] z-20">
+        <div id="result-icon-container" class="mb-8 relative inline-block">
+            <div id="result-glow" class="absolute inset-0 bg-indigo-500 blur-2xl opacity-30 animate-pulse-soft"></div>
+            <div id="status-icon" class="relative bg-indigo-600 p-6 rounded-full inline-flex border-4 border-indigo-300/30 shadow-2xl">
+                <svg class="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+            </div>
+        </div>
+        
+        <h1 id="result-title" class="text-3xl font-black text-white mb-2 tracking-tight">System Breached</h1>
+        <p id="result-subtitle" class="text-indigo-300 text-sm mb-10 font-medium">All security nodes successfully bypassed.</p>
+        
+        <div id="time-card" class="bg-black/30 border border-white/10 rounded-3xl p-8 mb-10 relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-indigo-500 to-purple-500"></div>
+            <p id="record-label" class="text-slate-400 text-[10px] uppercase font-bold tracking-widest mb-2">Final Clearance Time</p>
+            <p id="final-time" class="text-5xl font-black text-white mono tracking-tighter">00:00:00</p>
+        </div>
+        
+        <p class="text-xs text-slate-500 mb-6 font-medium">Please present this screen to the administrator.</p>
+        
+        <button onclick="window.location.reload()" class="text-xs font-bold text-slate-400 hover:text-white transition-colors flex items-center justify-center mx-auto space-x-2 bg-white/5 hover:bg-white/10 px-4 py-2 rounded-lg border border-white/5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+            <span>Reset Terminal</span>
+        </button>
+    </div>
+
+    <script>
+        const levels = [
+            { answer: "41", clues: [{ val: "47", msg: "One number is correct and well placed" }, { val: "14", msg: "Both numbers are correct but wrongly placed" }] },
+            { answer: "384", clues: [{ val: "682", msg: "One number is correct and well placed" }, { val: "614", msg: "One number is correct but wrongly placed" }, { val: "206", msg: "Nothing is correct" }, { val: "738", msg: "Two numbers are correct but wrongly placed" }] },
+            { answer: "109", clues: [{ val: "147", msg: "One number is correct and well placed" }, { val: "189", msg: "Two numbers are correct and well placed" }, { val: "964", msg: "One number is correct but wrongly placed" }, { val: "523", msg: "Nothing is correct" }] },
+            { answer: "042", clues: [{ val: "921", msg: "One number is correct but wrongly placed" }, { val: "485", msg: "One number is correct but wrongly placed" }, { val: "463", msg: "Nothing is correct" }, { val: "523", msg: "One number is correct but wrongly placed" }, { val: "062", msg: "Two numbers are correct and well placed" }] },
+            { answer: "548", clues: [{ val: "512", msg: "One number is correct and well placed" }, { val: "647", msg: "One number is correct and well placed" }, { val: "158", msg: "Two numbers are correct but wrongly placed" }, { val: "903", msg: "Nothing is correct" }] },
+            { answer: "2945", clues: [{ val: "1983", msg: "One number is correct and well placed" }, { val: "2506", msg: "Two numbers are correct but wrongly placed" }, { val: "4732", msg: "Two numbers are correct but wrongly placed" }, { val: "8160", msg: "Nothing is correct" }, { val: "2971", msg: "Two numbers are correct and well placed" }] },
+            { answer: "7052", clues: [{ val: "7139", msg: "One number is correct and well placed" }, { val: "0521", msg: "Three numbers are correct but wrongly placed" }, { val: "8467", msg: "One number is correct but wrongly placed" }, { val: "0842", msg: "Two numbers are correct (one well placed)" }, { val: "3648", msg: "Nothing is correct" }] },
+            { answer: "1482", clues: [{ val: "9827", msg: "Two numbers are correct but wrongly placed" }, { val: "1536", msg: "One number is correct and well placed" }, { val: "4105", msg: "Two numbers are correct but wrongly placed" }, { val: "6307", msg: "Nothing is correct" }, { val: "1492", msg: "Three numbers are correct and well placed" }] },
+            { answer: "39207", clues: [{ val: "31456", msg: "One number is correct and well placed" }, { val: "97028", msg: "Four numbers are correct but wrongly placed" }, { val: "20739", msg: "Five numbers are correct but wrongly placed" }, { val: "85641", msg: "Nothing is correct" }, { val: "39810", msg: "Three numbers are correct (two well placed)" }] },
+            { answer: "860521", clues: [{ val: "847930", msg: "Two numbers are correct (one well placed)" }, { val: "125068", msg: "Six numbers are correct but wrongly placed" }, { val: "863497", msg: "Two numbers are correct and well placed" }, { val: "473947", msg: "Nothing is correct" }, { val: "052186", msg: "Six numbers are correct but wrongly placed" }, { val: "860527", msg: "Five numbers are correct and well placed" }] }
+        ];
+
+        let currentLevel = 0;
+        let startTime = 0;
+        let timerInterval;
+        let gameFinished = false;
+
+        const initScreen = document.getElementById('init-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const cluesContainer = document.getElementById('clues-container');
+        const userInput = document.getElementById('user-input');
+        const feedback = document.getElementById('feedback');
+        const levelDisplay = document.getElementById('level-display');
+        const timerDisplay = document.getElementById('timer-display');
+        const finalTimeDisplay = document.getElementById('final-time');
+        const progressFill = document.getElementById('progress-fill');
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {});
+            }
+        }
+
+        function checkViolation() {
+            if (gameFinished || startTime === 0) return;
+            
+            if (!document.fullscreenElement || document.visibilityState !== 'visible' || !document.hasFocus()) {
+                disqualify();
+            }
+        }
+
+        function disqualify() {
+            if (gameFinished) return;
+            gameFinished = true;
+            clearInterval(timerInterval);
+            
+            document.getElementById('result-title').innerText = "SYSTEM LOCKDOWN";
+            document.getElementById('result-subtitle').innerText = "Security Violation Detected";
+            document.getElementById('result-subtitle').className = "text-rose-400 text-sm mb-8 font-bold uppercase tracking-wider";
+            
+            const iconContainer = document.getElementById('status-icon');
+            iconContainer.className = "relative bg-rose-600 p-6 rounded-full inline-flex border-4 border-rose-400/30 shadow-2xl";
+            iconContainer.innerHTML = '<svg class="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>';
+            
+            document.getElementById('result-glow').className = "absolute inset-0 bg-rose-500 blur-2xl opacity-30 animate-pulse-soft";
+            
+            const timeCard = document.getElementById('time-card');
+            timeCard.className = "bg-rose-500/10 border border-rose-500/30 rounded-3xl p-8 mb-10 relative overflow-hidden disqualified-border";
+            timeCard.querySelector('div').className = "absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-rose-500 to-red-600";
+            
+            document.getElementById('record-label').innerText = "DISQUALIFIED AT";
+            document.getElementById('record-label').className = "text-rose-400 text-[10px] uppercase font-bold tracking-widest mb-2";
+            document.getElementById('final-time').className = "text-5xl font-black text-rose-100 mono tracking-tighter";
+            
+            gameScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            finalTimeDisplay.innerText = timerDisplay.innerText;
+        }
+
+        function startGame() {
+            toggleFullscreen();
+            initScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+            startTime = Date.now();
+            updateTimer();
+            loadLevel();
+            timerInterval = setInterval(updateTimer, 100);
+        }
+
+        function updateTimer() {
+            if (gameFinished) return;
+            const diff = Date.now() - startTime;
+            const h = Math.floor(diff / 3600000).toString().padStart(2, '0');
+            const m = Math.floor((diff % 3600000) / 60000).toString().padStart(2, '0');
+            const s = Math.floor((diff % 60000) / 1000).toString().padStart(2, '0');
+            timerDisplay.innerText = `${h}:${m}:${s}`;
+        }
+
+        function loadLevel() {
+            if (currentLevel >= levels.length) {
+                finishGame();
+                return;
+            }
+            
+            const level = levels[currentLevel];
+            levelDisplay.innerText = `Level ${String(currentLevel + 1).padStart(2, '0')}`;
+            progressFill.style.width = `${((currentLevel) / levels.length) * 100}%`;
+            
+            userInput.value = "";
+            userInput.maxLength = level.answer.length;
+            userInput.placeholder = "• ".repeat(level.answer.length).trim();
+            userInput.focus();
+            feedback.innerHTML = "";
+            
+            cluesContainer.innerHTML = "";
+            level.clues.forEach(clue => {
+                const div = document.createElement('div');
+                div.className = "clue-card p-3 sm:p-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 group";
+                
+                let dotClass = "bg-slate-500 shadow-[0_0_8px_rgba(100,116,139,0.5)]";
+                let highlightClass = "text-slate-300";
+                
+                let lowerMsg = clue.msg.toLowerCase();
+                if (lowerMsg.includes("nothing is correct")) {
+                    dotClass = "dot-red";
+                    highlightClass = "text-rose-300";
+                } else if (lowerMsg.includes("well placed")) {
+                    dotClass = "dot-green";
+                    highlightClass = "text-emerald-300";
+                } else if (lowerMsg.includes("wrongly placed")) {
+                    dotClass = "dot-yellow";
+                    highlightClass = "text-amber-300";
+                }
+                
+                div.innerHTML = `
+                    <div class="flex-shrink-0 bg-black/40 border border-white/5 px-4 py-2 rounded-xl shadow-inner group-hover:border-indigo-500/30 transition-colors flex items-center justify-center">
+                        <span class="mono text-white text-xl sm:text-2xl tracking-[0.3em] font-bold">${clue.val}</span>
+                    </div>
+                    <div class="flex-1 flex items-center bg-black/20 rounded-xl p-3 border border-white/5 w-full">
+                        <span class="status-dot ${dotClass} flex-shrink-0"></span>
+                        <span class="text-xs sm:text-sm ${highlightClass} font-medium leading-tight pl-3 border-l border-white/10 ml-3">${clue.msg}</span>
+                    </div>
+                `;
+                cluesContainer.appendChild(div);
+            });
+        }
+
+        function checkAnswer() {
+            if (gameFinished) return;
+            const val = userInput.value.trim();
+            if (val === levels[currentLevel].answer) {
+                feedback.className = "text-sm font-bold text-emerald-400 uppercase tracking-widest";
+                feedback.innerHTML = '<span class="flex items-center"><svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Sequence Accepted</span>';
+                userInput.disabled = true;
+                userInput.classList.add('!border-emerald-500/50', '!bg-emerald-500/10', '!text-emerald-300');
+                setTimeout(() => {
+                    currentLevel++;
+                    userInput.disabled = false;
+                    userInput.classList.remove('!border-emerald-500/50', '!bg-emerald-500/10', '!text-emerald-300');
+                    loadLevel();
+                }, 1000);
+            } else {
+                feedback.className = "text-sm font-bold text-rose-500 uppercase tracking-widest";
+                feedback.innerHTML = '<span class="flex items-center"><svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg> Access Denied</span>';
+                userInput.classList.add('shake');
+                setTimeout(() => {
+                    userInput.classList.remove('shake');
+                    feedback.innerHTML = "";
+                }, 1000);
+            }
+        }
+
+        function finishGame() {
+            gameFinished = true;
+            clearInterval(timerInterval);
+            progressFill.style.width = "100%";
+            gameScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            finalTimeDisplay.innerText = timerDisplay.innerText;
+        }
+
+        document.getElementById('start-btn').addEventListener('click', startGame);
+        document.getElementById('submit-btn').addEventListener('click', checkAnswer);
+
+        userInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') checkAnswer();
+        });
+
+        userInput.addEventListener('input', (e) => {
+            userInput.value = userInput.value.replace(/[^0-9]/g, '');
+        });
+
+        document.addEventListener('fullscreenchange', checkViolation);
+        document.addEventListener('visibilitychange', checkViolation);
+        window.addEventListener('blur', checkViolation);
+
+        document.addEventListener('contextmenu', event => event.preventDefault());
+        document.addEventListener('keydown', (e) => {
+            if (e.keyCode == 123 || (e.ctrlKey && e.shiftKey && (e.keyCode == 73 || e.keyCode == 74)) || (e.ctrlKey && e.keyCode == 85)) {
+                e.preventDefault();
+            }
+        });
+    </script>
+</body>
+</html>

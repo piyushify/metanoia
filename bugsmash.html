@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bugsmash Pro - Metanoia</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@300;400;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #020617;
+            color: #e2e8f0;
+            overflow: hidden;
+        }
+
+        .code-font { font-family: 'Fira Code', monospace; }
+
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .token-keyword { color: #c678dd; }
+        .token-string { color: #98c379; }
+        .token-comment { color: #5c6370; font-style: italic; }
+        .token-function { color: #61afef; }
+        .token-number { color: #d19a66; }
+        .token-type { color: #e5c07b; }
+
+        .editor-line {
+            display: flex;
+            transition: background 0.2s;
+            align-items: flex-start;
+        }
+
+        .line-number {
+            width: 3rem;
+            text-align: left;
+            padding-left: 0.75rem;
+            color: #475569;
+            user-select: none;
+            flex-shrink: 0;
+            border-right: 1px solid rgba(255, 255, 255, 0.05);
+            margin-right: 1rem;
+        }
+
+        .line-content {
+            white-space: pre;
+            tab-size: 4;
+            text-align: left;
+        }
+
+        .fullscreen-lock {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: #020617;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        .gcc-error { color: #f87171; }
+        .gcc-warning { color: #fbbf24; }
+        .gcc-success { color: #34d399; }
+        .gcc-cmd { color: #94a3b8; }
+        .gcc-output { color: #e2e8f0; font-weight: 500; }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 10px; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Entry Screen -->
+    <div id="start-screen" class="fullscreen-lock p-8">
+        <div class="mb-8 bg-red-600 p-6 rounded-3xl shadow-2xl">
+            <i class="fas fa-bug text-6xl text-white"></i>
+        </div>
+        <h1 class="text-5xl font-black mb-4 tracking-tighter">BUGSMASH <span class="text-red-500">2026</span></h1>
+        <p class="text-slate-400 max-w-md mb-8 leading-relaxed text-center">
+            10 Sequences. 30 Minutes. GCC Build Environment.<br>
+            All sequences contain bugs. Complexity increases per level. Fullscreen mandatory.
+        </p>
+        <button onclick="startCompetition()" class="px-12 py-4 bg-blue-600 hover:bg-blue-500 text-white rounded-full font-bold text-xl transition-all">
+            Initialize Session
+        </button>
+    </div>
+
+    <!-- Security Lock -->
+    <div id="security-lock" class="fullscreen-lock hidden p-10">
+        <i class="fas fa-ban text-6xl text-red-500 mb-6"></i>
+        <h2 class="text-3xl font-bold mb-4 text-white">DISQUALIFIED</h2>
+        <p class="text-slate-400 mb-8 max-w-sm text-center">
+            The environment has been permanently locked due to a security violation (fullscreen exit or tab switch). You cannot continue.
+        </p>
+        <button onclick="endGame('disqualified')" class="px-8 py-3 bg-red-600 hover:bg-red-500 text-white rounded-lg font-bold">
+            View Final Results
+        </button>
+    </div>
+
+    <!-- Header -->
+    <header class="glass-panel sticky top-0 z-50 px-6 py-4 flex justify-between items-center border-b border-slate-800">
+        <div class="flex items-center space-x-4">
+            <div class="text-xs font-mono">
+                <span class="text-slate-500 uppercase tracking-widest">Sequence:</span>
+                <span id="level-counter" class="text-white font-bold ml-1">01/10</span>
+            </div>
+            <div class="h-1.5 w-40 bg-slate-800 rounded-full overflow-hidden">
+                <div id="progress-bar" class="h-full bg-blue-500 transition-all duration-500" style="width: 10%"></div>
+            </div>
+        </div>
+
+        <div class="flex items-center space-x-12">
+            <div class="text-center">
+                <p class="text-[10px] text-slate-500 uppercase tracking-widest font-bold">Time Limit</p>
+                <p id="total-timer" class="text-2xl font-mono text-white">30:00</p>
+            </div>
+            <div class="text-center">
+                <p class="text-[10px] text-slate-500 uppercase tracking-widest font-bold">Elapsed</p>
+                <p id="question-timer" class="text-2xl font-mono text-blue-400">00:00</p>
+            </div>
+            <div class="text-center">
+                <p class="text-[10px] text-slate-500 uppercase tracking-widest font-bold">Tasks Cleared</p>
+                <p id="completed-counter" class="text-2xl font-mono text-green-400">0/10</p>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 flex flex-col md:flex-row p-4 gap-4 overflow-hidden bg-slate-950">
+        <!-- Sidebar -->
+        <aside class="w-full md:w-80 flex flex-col gap-4">
+            <div class="glass-panel rounded-xl p-6 flex-1 overflow-y-auto">
+                <h3 class="text-[10px] font-black text-blue-500 mb-2 uppercase tracking-[0.2em]">Build Mission</h3>
+                <h2 id="level-title" class="text-xl font-bold mb-6 text-white leading-tight">Level Title</h2>
+                
+                <div class="space-y-8">
+                    <div>
+                        <h4 class="text-[10px] text-slate-500 uppercase font-black mb-3 tracking-widest">Objective</h4>
+                        <p id="level-desc" class="text-xs text-slate-300 leading-relaxed font-medium"></p>
+                    </div>
+                    
+                    <div class="p-4 bg-black rounded-xl border border-slate-800 shadow-inner">
+                        <h4 class="text-[10px] text-green-500 uppercase font-black mb-3 tracking-widest">Required Output</h4>
+                        <div id="required-output" class="text-xs font-mono text-white whitespace-pre overflow-x-auto leading-relaxed"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="skip-container" class="p-1">
+                <button id="skip-btn" onclick="confirmSkip()" class="w-full py-3 text-[10px] uppercase font-black text-slate-500 hover:text-red-400 transition border border-slate-800 rounded-xl bg-slate-900/40 tracking-[0.1em]">
+                    Skip Current Task
+                </button>
+                <div id="skip-confirm" class="hidden flex gap-2">
+                    <button onclick="skipLevel(true)" class="flex-1 py-3 text-[10px] bg-red-950/40 text-red-500 border border-red-900/30 rounded-xl uppercase font-black">Confirm</button>
+                    <button onclick="skipLevel(false)" class="flex-1 py-3 text-[10px] bg-slate-800/40 text-slate-400 border border-slate-700 rounded-xl uppercase font-black">Cancel</button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Editor Container -->
+        <div class="flex-1 glass-panel rounded-xl flex flex-col overflow-hidden shadow-2xl">
+            <div class="bg-slate-900/80 px-4 py-2 border-b border-slate-800 flex justify-between items-center">
+                <span class="text-xs font-mono text-slate-400 flex items-center">
+                    <i class="fas fa-file-code mr-2 text-blue-500"></i> main.c
+                </span>
+                <span class="text-[10px] text-slate-600 uppercase font-black tracking-widest">Target: bin/build_target</span>
+            </div>
+
+            <div class="flex-1 overflow-auto p-2 code-font text-sm bg-slate-950/10" id="editor-container"></div>
+
+            <div class="p-5 bg-slate-900/90 border-t border-slate-800 flex justify-between items-center">
+                <div class="flex gap-4">
+                    <button id="run-btn" onclick="runTest()" class="bg-blue-600 hover:bg-blue-500 text-white px-10 py-3 rounded-xl font-bold text-sm flex items-center transition shadow-lg shadow-blue-900/20">
+                        <i class="fas fa-terminal mr-2"></i> Build & Run
+                    </button>
+                    <button id="next-btn" onclick="goToNextLevel()" class="hidden bg-green-600 hover:bg-green-500 text-white px-10 py-3 rounded-xl font-bold text-sm flex items-center transition shadow-lg shadow-green-900/20">
+                        Proceed to Next Sequence <i class="fas fa-chevron-right ml-2"></i>
+                    </button>
+                    <button onclick="resetLevel()" class="text-slate-500 hover:text-white px-4 py-3 text-xs transition font-bold uppercase tracking-widest">
+                        Reset Source
+                    </button>
+                </div>
+                <div class="text-[10px] text-slate-600 uppercase font-mono font-bold">
+                    [System Locked]
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Terminal -->
+    <div id="console" class="h-48 bg-[#010101] p-5 code-font text-[13px] overflow-y-auto border-t border-slate-900">
+        <div id="console-output" class="leading-relaxed">
+            <span class="text-slate-600">metanoia@bugsmash:~$ ./initialize</span><br>
+            <span class="gcc-success">[READY]</span> Kernel authenticated. Waiting for build command...
+        </div>
+    </div>
+
+    <!-- Results Modal -->
+    <div id="modal-container" class="fixed inset-0 z-[99999] flex items-center justify-center hidden bg-black/95 backdrop-blur-md">
+        <div id="results-modal" class="glass-panel p-12 rounded-3xl max-w-3xl w-full hidden border-slate-800 shadow-2xl">
+            <h2 class="text-4xl font-black text-center mb-2 tracking-tighter">DIAGNOSTIC REPORT</h2>
+            <p id="final-status" class="text-center text-slate-500 mb-10 font-mono text-sm uppercase tracking-[0.3em]"></p>
+            
+            <div class="grid grid-cols-2 gap-8 mb-12">
+                <div class="bg-slate-950 p-8 rounded-2xl border border-slate-900 text-center">
+                    <p class="text-[10px] text-slate-600 uppercase font-black tracking-widest mb-2">Validated Sequences</p>
+                    <p id="final-completed" class="text-5xl font-mono font-bold text-green-500">0/10</p>
+                </div>
+                <div class="bg-slate-950 p-8 rounded-2xl border border-slate-900 text-center">
+                    <p class="text-[10px] text-slate-600 uppercase font-black tracking-widest mb-2">Total Session Time</p>
+                    <p id="final-total-time" class="text-5xl font-mono font-bold text-blue-500">00:00</p>
+                </div>
+            </div>
+
+            <div class="max-h-60 overflow-y-auto mb-10 pr-2">
+                <table class="w-full text-left text-sm border-collapse">
+                    <thead>
+                        <tr class="border-b border-slate-900 text-[10px] text-slate-700 uppercase tracking-widest font-black">
+                            <th class="pb-4">Build Target</th>
+                            <th class="pb-4 text-center">Duration</th>
+                            <th class="pb-4 text-right">Result</th>
+                        </tr>
+                    </thead>
+                    <tbody id="results-table-body" class="text-slate-400"></tbody>
+                </table>
+            </div>
+
+            <div class="text-center py-6 border-t border-slate-900">
+                <p class="text-xs text-slate-600 uppercase font-black tracking-widest">End of Session - Records Finalized</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const COMPETITION_MINUTES = 30;
+        let currentLevel = 0;
+        let completedCount = 0;
+        let totalTimeLeft = COMPETITION_MINUTES * 60;
+        let questionTimeElapsed = 0;
+        let globalTimer, questionTimer;
+        let levelResults = [];
+
+        const levels = [
+            { 
+                title: "Sequence 01: Average Protocol", 
+                desc: "Calculate the average of two numbers. The program compiles but returns incorrect mathematical results.", 
+                out: "Average: 7.50", 
+                sol: ["float", "2.0", "%.2f"], 
+                code: [
+                    {t:"keyword", v:"#include"},{t:"text", v:" <stdio.h>\n\n"},{t:"keyword", v:"int"},{t:"function", v:" main"},{t:"text", v:"() {\n    int a = 7, b = 8;\n    int avg = (a + b) / 2;\n    printf("},{t:"string", v:"\"Average: %d\\n\""},{t:"text", v:", avg);\n    return 0;\n}"}
+                ]
+            },
+            { 
+                title: "Sequence 02: Maximum Search", 
+                desc: "Find the maximum value in an integer array. Logical errors prevent the correct value from being identified.", 
+                out: "Max: 42", 
+                sol: ["vals[]", "i < 5"], 
+                code: [
+                    {t:"keyword", v:"#include"},{t:"text", v:" <stdio.h>\n\n"},{t:"keyword", v:"int"},{t:"function", v:" main"},{t:"text", v:"() {\n    int vals = {10, 42, 5, 18, 31};\n    int max = 0;\n    for(int i = 0; i <= 5; i++) {\n        if(vals[i] < max) {\n            max = vals[i];\n        }\n    }\n    printf(\"Max: %d\", max);\n    return 0;\n}"}
+                ]
+            },
+            { 
+                title: "Sequence 03: String Inversion", 
+                desc: "Reverse the provided string in-place. The current loop causes the string to remain unchanged or corrupted.", 
+                out: "hsamsguB", 
+                sol: ["len / 2", "len - i - 1"], 
+                code: [
+                    {t:"keyword", v:"#include"},{t:"text", v:" <stdio.h>\n"},{t:"keyword", v:"#include"},{t:"text", v:" <string.h>\n\n"},{t:"keyword", v:"int"},{t:"function", v:" main"},{t:"text", v:"() {\n    char s[] = \"Bugsmash\";\n    int len = strlen(s);\n    for(int i = 0; i < len; i++) {\n        char t = s[i];\n        s[i] = s[len - i];\n        s[len - i] = t;\n    }\n    printf(\"%s\", s);\n    return 0;\n}"}
+                ]
+            },
+            { 
+                title: "Sequence 04: Fibonacci Generator", 
+                desc: "Generate the first 6 numbers of the Fibonacci sequence. The iterative state management is broken.", 
+                out: "0 1 1 2 3 5 ", 
+                sol: ["t2 = next"], 
+                code: [
+                    {t:"keyword", v:"#include"},{t:"text", v:" <stdio.h>\n\n"},{t:"keyword", v:"int"},{t:"function", v:" main"},{t:"text", v:"() {\n    int n = 6, t1 = 0, t2 = 1, next;\n    for (int i = 1; i <= n; ++i) {\n        printf(\"%d \", t1);\n        next = t1 + t2;\n        t1 = t2;\n        t2 = t1;\n    }\n    return 0;\n}"}
+                ]
+            },
+            { 
+                title: "Sequence 05: Dynamic Array Allocation", 
+                desc: "Allocate a dynamic array for 3 integers and assign values. Memory errors cause invalid output.", 
+                out: "Data: 10 20 30", 
+                sol: ["sizeof(int)", "data[0]"], 
+                code: [
+                    {t:"keyword", v:"#include"},{t:"text", v:" <stdio.h>\n"},{t:"keyword", v:"#include"},{t:"text", v:" <stdlib.h>\n\n"},{t:"keyword", v:"int"},{t:"function", v:" main"},{t:"text", v:"() {\n    int *data = malloc(3);\n    data = 10; data = 20; data = 30;\n    printf(\"Data: %d %d %d\", data, data, data);\n    free(data);\n    return 0;\n}"}
+                ]
+            },
+            { 
+                title: "Sequence 06: Pointer-Based Swapping", 
+                desc: "Swap two integer values using pointers. Currently, the values are not persisting outside the function.", 
+                out: "A: 20 | B: 10", 
+                sol: ["*x", "*y", "&a", "&b"], 
+                code: [
+                    {t:"keyword", v:"void"},{t:"function", v:" swap"},{t:"text", v:"(int x, int y) {\n    int t = x;\n    x = y;\n    y = t;\n}\n\n"},{t:"keyword", v:"int"},{t:"function", v:" main"},{t:"text", v:"() {\n    int a = 10, b = 20;\n    swap(a, b);\n    printf(\"A: %d | B: %d\", a, b);\n    return 0;\n}"}
+            ]},
+            { 
+                title: "Sequence 07: Struct Pointer Access", 
+                desc: "Access and print member data through a struct pointer. Incorrect operators are preventing build success.", 
+                out: "User: Admin [ID: 7]", 
+                sol: ["->name", "->id", "(*p)."], 
+                code: [
+                    {t:"keyword", v:"#include"},{t:"text", v:" <stdio.h>\n\n"},{t:"keyword", v:"struct"},{t:"text", v:" User {\n    char name;\n    int id;\n};\n\n"},{t:"keyword", v:"int"},{t:"function", v:" main"},{t:"text", v:"() {\n    struct User u = {\"Admin\", 7};\n    struct User *p = &u;\n    printf(\"User: %s [ID: %d]\", p.name, p.id);\n    return 0;\n}"}
+                ]
+            },
+            { 
+                title: "Sequence 08: Linked List Traversal", 
+                desc: "Traverse a linked list and print node data. An infinite loop or null reference is present.", 
+                out: "List: 5 10 15 ", 
+                sol: ["curr = curr->n", "while(curr != NULL)"], 
+                code: [
+                    {t:"keyword", v:"#include"},{t:"text", v:" <stdio.h>\n"},{t:"keyword", v:"#include"},{t:"text", v:" <stdlib.h>\n\n"},{t:"keyword", v:"typedef struct"},{t:"text", v:" Node {\n    int d;\n    struct Node* n;\n} Node;\n\n"},{t:"keyword", v:"int"},{t:"function", v:" main"},{t:"text", v:"() {\n    Node *h=(Node*)malloc(sizeof(Node)), *s=(Node*)malloc(sizeof(Node)), *t=(Node*)malloc(sizeof(Node));\n    h->d=5; h->n=s; s->d=10; s->n=t; t->d=15; t->n=NULL;\n    Node *curr = h;\n    printf(\"List: \");\n    while(curr->n != NULL) {\n        printf(\"%d \", curr->d);\n    }\n    return 0;\n}"}
+                ]
+            },
+            { 
+                title: "Sequence 09: Stack Implementation", 
+                desc: "A basic stack push/pop mechanism. Incorrect pointer indexing causes out-of-bounds errors.", 
+                out: "Popped: 30 20 ", 
+                sol: ["arr[", "--s->top", "s.top = -1"], 
+                code: [
+                    {t:"keyword", v:"#include"},{t:"text", v:" <stdio.h>\n\n"},{t:"keyword", v:"typedef struct"},{t:"text", v:" { int arr; int top; } Stack;\n\n"},{t:"keyword", v:"void"},{t:"function", v:" push"},{t:"text", v:"(Stack* s, int v) { s->arr[s->top++] = v; }\n"},{t:"keyword", v:"int"},{t:"function", v:" pop"},{t:"text", v:"(Stack* s) { return s->arr[s->top--]; }\n\n"},{t:"keyword", v:"int"},{t:"function", v:" main"},{t:"text", v:"() {\n    Stack s; s.top = 0;\n    push(&s, 10); push(&s, 20); push(&s, 30);\n    printf(\"Popped: %d %d \", pop(&s), pop(&s));\n    return 0;\n}"}
+                ]
+            },
+            { 
+                title: "Sequence 10: BST Search Logic", 
+                desc: "Recursive search for a value in a Binary Search Tree. Incorrect direction logic and return types.", 
+                out: "Found: 15", 
+                sol: ["v < r->v"], 
+                code: [
+                    {t:"keyword", v:"#include"},{t:"text", v:" <stdio.h>\n"},{t:"keyword", v:"#include"},{t:"text", v:" <stdlib.h>\n\n"},{t:"keyword", v:"typedef struct"},{t:"text", v:" N { int v; struct N *l, *r; } N;\n\n"},{t:"keyword", v:"int"},{t:"function", v:" search"},{t:"text", v:"(N* r, int v) {\n    if(!r) return 0;\n    if(r->v == v) return r->v;\n    if(v > r->v) return search(r->l, v);\n    else return search(r->r, v);\n}\n\nint main() {\n    N *r = (N*)malloc(sizeof(N)); r->v=10;\n    r->l = (N*)malloc(sizeof(N)); r->l->v=5;\n    r->r = (N*)malloc(sizeof(N)); r->r->v=15;\n    printf(\"Found: %d\", search(r, 15));\n    return 0;\n}"}
+                ]
+            }
+        ];
+
+        function createLine(num) {
+            const div = document.createElement('div');
+            div.className = 'editor-line';
+            div.innerHTML = `<span class="line-number code-font">${num}</span><div class="line-content flex-1 outline-none code-font" contenteditable="true" spellcheck="false"></div>`;
+            return div;
+        }
+
+        function renderEditor() {
+            const container = document.getElementById('editor-container');
+            container.innerHTML = '';
+            const lvl = levels[currentLevel];
+            let lineNum = 1;
+            let currentLine = createLine(lineNum);
+            let content = currentLine.querySelector('.line-content');
+
+            lvl.code.forEach(token => {
+                const parts = token.v.split('\n');
+                parts.forEach((text, i) => {
+                    if (text) {
+                        const span = document.createElement('span');
+                        span.className = `token-${token.t}`;
+                        span.textContent = text;
+                        content.appendChild(span);
+                    }
+                    if (i < parts.length - 1) {
+                        container.appendChild(currentLine);
+                        lineNum++;
+                        currentLine = createLine(lineNum);
+                        content = currentLine.querySelector('.line-content');
+                    }
+                });
+            });
+            container.appendChild(currentLine);
+        }
+
+        function enterFullscreen() {
+            const doc = document.documentElement;
+            if (doc.requestFullscreen) doc.requestFullscreen();
+            document.getElementById('security-lock').classList.add('hidden');
+        }
+
+        document.addEventListener('fullscreenchange', () => {
+            if (!document.fullscreenElement && document.getElementById('start-screen').style.display === 'none') {
+                document.getElementById('security-lock').classList.remove('hidden');
+                pauseGame();
+            }
+        });
+
+        window.addEventListener('blur', () => {
+            if (document.getElementById('start-screen').style.display === 'none') {
+                document.getElementById('security-lock').classList.remove('hidden');
+                pauseGame();
+            }
+        });
+
+        function startCompetition() {
+            document.getElementById('start-screen').style.display = 'none';
+            enterFullscreen();
+            loadLevel();
+            startTimers();
+        }
+
+        function startTimers() {
+            if(globalTimer) clearInterval(globalTimer);
+            if(questionTimer) clearInterval(questionTimer);
+            
+            globalTimer = setInterval(() => {
+                totalTimeLeft--;
+                updateTimerDisplay('total-timer', totalTimeLeft);
+                if (totalTimeLeft <= 0) endGame('timeout');
+            }, 1000);
+
+            questionTimer = setInterval(() => {
+                questionTimeElapsed++;
+                updateTimerDisplay('question-timer', questionTimeElapsed);
+            }, 1000);
+        }
+
+        function pauseGame() {
+            clearInterval(globalTimer);
+            clearInterval(questionTimer);
+        }
+
+        function resumeGame() {
+            if (document.getElementById('start-screen').style.display === 'none') {
+                startTimers();
+            }
+        }
+
+        function updateTimerDisplay(id, seconds) {
+            const m = Math.floor(seconds / 60);
+            const s = seconds % 60;
+            document.getElementById(id).textContent = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+        }
+
+        function loadLevel() {
+            document.getElementById('run-btn').classList.remove('hidden');
+            document.getElementById('next-btn').classList.add('hidden');
+            document.getElementById('skip-btn').classList.remove('hidden');
+            document.getElementById('skip-confirm').classList.add('hidden');
+
+            const lvl = levels[currentLevel];
+            document.getElementById('level-counter').textContent = `${(currentLevel+1).toString().padStart(2,'0')}/10`;
+            document.getElementById('progress-bar').style.width = `${(currentLevel+1)*10}%`;
+            document.getElementById('level-title').textContent = lvl.title;
+            document.getElementById('level-desc').textContent = lvl.desc;
+            document.getElementById('required-output').textContent = lvl.out;
+            
+            questionTimeElapsed = 0;
+            renderEditor();
+            logToTerminal(`metanoia@bugsmash:~$ gcc main.c -o build_target`, 'gcc-cmd');
+        }
+
+        function logToTerminal(text, type) {
+            const output = document.getElementById('console-output');
+            const div = document.createElement('div');
+            div.className = type || '';
+            div.innerHTML = text;
+            output.appendChild(div);
+            const container = document.getElementById('console');
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function runTest() {
+            const allLines = Array.from(document.querySelectorAll('.line-content'));
+            const fullText = allLines.map(el => el.innerText).join('\n');
+            const lvl = levels[currentLevel];
+            let fixedCount = 0;
+            
+            logToTerminal(`gcc main.c -o build_target`, 'gcc-cmd');
+            
+            setTimeout(() => {
+                // Heuristic validation: Check for the presence of the fixed solution strings
+                lvl.sol.forEach(s => { if(fullText.includes(s)) fixedCount++; });
+
+                // Require at least a partial match or keyword check depending on level complexity
+                if (fixedCount >= 1 && (fixedCount / lvl.sol.length >= 0.5)) {
+                    logToTerminal(`Build successful. 0 errors, 0 warnings.`, 'gcc-success');
+                    logToTerminal(`./build_target`, 'gcc-cmd');
+                    logToTerminal(`${lvl.out}`, 'gcc-output');
+                    logToTerminal(`[SYSTEM] Logical verification: PASSED.`, 'gcc-success');
+                    
+                    document.getElementById('run-btn').classList.add('hidden');
+                    document.getElementById('next-btn').classList.remove('hidden');
+
+                    levelResults[currentLevel] = {
+                        level: currentLevel + 1,
+                        title: lvl.title,
+                        time: questionTimeElapsed,
+                        status: 'PASS'
+                    };
+                } else {
+                    logToTerminal(`main.c: fatal error: source code did not match required output logic.`, 'gcc-error');
+                    logToTerminal(`Compilation failed.`, 'gcc-error');
+                }
+            }, 800);
+        }
+
+        function goToNextLevel() {
+            completedCount++;
+            document.getElementById('completed-counter').textContent = `${completedCount}/10`;
+
+            if (currentLevel < 9) {
+                currentLevel++;
+                loadLevel();
+            } else {
+                endGame('completed');
+            }
+        }
+
+        function confirmSkip() {
+            document.getElementById('skip-btn').classList.add('hidden');
+            document.getElementById('skip-confirm').classList.remove('hidden');
+        }
+
+        function skipLevel(confirmed) {
+            if (!confirmed) {
+                document.getElementById('skip-btn').classList.remove('hidden');
+                document.getElementById('skip-confirm').classList.add('hidden');
+                return;
+            }
+
+            levelResults[currentLevel] = {
+                level: currentLevel + 1,
+                title: levels[currentLevel].title,
+                time: questionTimeElapsed,
+                status: 'SKIP'
+            };
+
+            if (currentLevel < 9) {
+                currentLevel++;
+                loadLevel();
+            } else {
+                endGame('completed');
+            }
+        }
+
+        function endGame(status) {
+            pauseGame();
+            document.getElementById('security-lock').classList.add('hidden');
+            document.getElementById('modal-container').classList.remove('hidden');
+            document.getElementById('results-modal').classList.remove('hidden');
+            
+            let statusText = "SESSION STATUS: TIMEOUT";
+            if (status === 'completed') statusText = "SESSION STATUS: COMPLETED";
+            else if (status === 'disqualified') statusText = "SESSION STATUS: DISQUALIFIED";
+            
+            document.getElementById('final-status').textContent = statusText;
+            document.getElementById('final-completed').textContent = `${completedCount}/10`;
+            
+            const totalElapsed = (COMPETITION_MINUTES * 60) - totalTimeLeft;
+            const m = Math.floor(totalElapsed / 60);
+            const s = totalElapsed % 60;
+            document.getElementById('final-total-time').textContent = `${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+
+            const tbody = document.getElementById('results-table-body');
+            tbody.innerHTML = '';
+            for (let i = 0; i <= currentLevel; i++) {
+                const r = levelResults[i] || { level: i+1, title: levels[i].title, time: 0, status: 'N/A' };
+                tbody.innerHTML += `
+                    <tr class="border-b border-slate-900">
+                        <td class="py-4 font-mono text-slate-300 text-xs">${r.title}</td>
+                        <td class="py-4 text-center font-mono text-blue-400">${r.time}s</td>
+                        <td class="py-4 text-right ${r.status === 'PASS' ? 'text-green-500' : 'text-red-500'} font-black text-[10px] uppercase tracking-tighter">${r.status}</td>
+                    </tr>
+                `;
+            }
+        }
+
+        function resetLevel() {
+            loadLevel();
+        }
+    </script>
+</body>
+</html>

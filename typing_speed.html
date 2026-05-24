@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Metanoia Typing Challenge</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        metanoia: {
+                            dark: '#0f172a',    // slate-900
+                            card: '#1e293b',    // slate-800
+                            primary: '#8b5cf6', // violet-500
+                            secondary: '#3b82f6',// blue-500
+                            accent: '#10b981',  // emerald-500
+                            error: '#ef4444'    // red-500
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['Fira Code', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0f172a;
+            color: #f8fafc;
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #8b5cf6;
+        }
+
+        /* Typing Text Styles */
+        .char {
+            transition: color 0.1s ease, background-color 0.1s ease;
+        }
+
+        .char.correct {
+            color: #10b981;
+        }
+
+        /* Emerald */
+        .char.incorrect {
+            color: #ef4444;
+            background-color: rgba(239, 68, 68, 0.2);
+            border-radius: 2px;
+        }
+
+        /* Blinking Cursor Effect */
+        .char.active {
+            border-bottom: 3px solid #8b5cf6;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            50% {
+                border-color: transparent;
+            }
+        }
+
+        /* Hidden Input field for mobile/desktop uniform tracking */
+        .typing-input {
+            position: absolute;
+            opacity: 0;
+            top: 0;
+            left: 0;
+            z-index: -999;
+            pointer-events: none;
+        }
+
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .gradient-text {
+            background: linear-gradient(to right, #8b5cf6, #3b82f6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex flex-col items-center justify-center p-4 relative overflow-x-hidden">
+
+    <!-- Decorative Background Elements -->
+    <div
+        class="fixed top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-metanoia-primary/20 blur-[120px] pointer-events-none">
+    </div>
+    <div
+        class="fixed bottom-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-metanoia-secondary/20 blur-[120px] pointer-events-none">
+    </div>
+
+    <!-- MAIN CONTAINER -->
+    <div class="w-full max-w-4xl relative z-10">
+
+        <!-- Header -->
+        <header class="text-center mb-8">
+            <h1 class="text-4xl md:text-5xl font-bold tracking-tighter mb-2"><span class="gradient-text">Metanoia</span>
+                '26</h1>
+            <p class="text-slate-400 font-mono text-sm tracking-widest uppercase">Ultimate Typing Challenge</p>
+        </header>
+
+        <!-- VIEW 1: REGISTRATION -->
+        <div id="registration-view"
+            class="glass-panel p-8 rounded-2xl shadow-2xl max-w-md mx-auto transform transition-all duration-500">
+            <h2 class="text-2xl font-semibold mb-6 text-center">Enter the Arena</h2>
+            <form id="start-form" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-400 mb-1">Participant Name</label>
+                    <input type="text" id="player-name" required
+                        class="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-metanoia-primary focus:ring-1 focus:ring-metanoia-primary transition-colors"
+                        placeholder="John Doe">
+                </div>
+                <button type="submit"
+                    class="w-full mt-6 bg-gradient-to-r from-metanoia-primary to-metanoia-secondary text-white font-bold py-3 px-4 rounded-lg hover:shadow-[0_0_20px_rgba(139,92,246,0.4)] transition-all duration-300 transform hover:-translate-y-1">
+                    Start Challenge <i class="fas fa-arrow-right ml-2"></i>
+                </button>
+            </form>
+        </div>
+
+        <!-- VIEW 2: TYPING INTERFACE -->
+        <div id="typing-view" class="hidden flex-col gap-6">
+            <!-- Stats Bar -->
+            <div class="glass-panel rounded-xl p-4 flex flex-wrap justify-between items-center gap-4 text-center">
+                <div class="flex-1 min-w-[80px]">
+                    <div class="text-slate-400 text-xs uppercase tracking-wider mb-1">Time Elapsed</div>
+                    <div class="text-3xl font-mono font-bold text-metanoia-primary" id="time-display">00:00:000</div>
+                </div>
+                <div class="w-px h-10 bg-slate-700 hidden sm:block"></div>
+                <div class="flex-1 min-w-[80px]">
+                    <div class="text-slate-400 text-xs uppercase tracking-wider mb-1">Live WPM</div>
+                    <div class="text-3xl font-mono font-bold text-white" id="wpm-display">0</div>
+                </div>
+                <div class="w-px h-10 bg-slate-700 hidden sm:block"></div>
+                <div class="flex-1 min-w-[80px]">
+                    <div class="text-slate-400 text-xs uppercase tracking-wider mb-1">Accuracy</div>
+                    <div class="text-3xl font-mono font-bold text-white" id="accuracy-display">100%</div>
+                </div>
+                <div class="w-px h-10 bg-slate-700 hidden sm:block"></div>
+                <div class="flex-1 min-w-[80px]">
+                    <div class="text-slate-400 text-xs uppercase tracking-wider mb-1">Errors</div>
+                    <div class="text-3xl font-mono font-bold text-metanoia-error" id="errors-display">0</div>
+                </div>
+            </div>
+
+            <!-- Typing Area -->
+            <div class="glass-panel rounded-2xl p-6 md:p-10 relative cursor-text group" id="text-container">
+                <!-- Overlay to encourage clicking/tapping -->
+                <div id="focus-overlay"
+                    class="absolute inset-0 bg-metanoia-dark/80 backdrop-blur-sm flex items-center justify-center rounded-2xl z-20 transition-opacity duration-300">
+                    <div class="text-center">
+                        <i class="fas fa-mouse-pointer text-metanoia-primary text-3xl mb-3 animate-bounce"></i>
+                        <p class="text-lg font-medium">Click here or press any key to focus</p>
+                    </div>
+                </div>
+
+                <div id="typing-text"
+                    class="text-xl md:text-2xl font-mono leading-relaxed text-slate-500 tracking-wide select-none">
+                    <!-- Text gets injected here -->
+                </div>
+
+                <!-- Hidden input field for capturing keystrokes securely (Anti-cheat) -->
+                <input type="text" id="hidden-input" class="typing-input" autocomplete="off" autocorrect="off"
+                    autocapitalize="off" spellcheck="false">
+            </div>
+
+            <div class="flex justify-end items-center px-2">
+                <div class="text-sm text-slate-500 flex items-center gap-2">
+                    <i class="fas fa-shield-alt text-metanoia-primary"></i> Anti-cheat Active | No Restarts Allowed
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW 3: RESULTS -->
+        <div id="results-view" class="hidden glass-panel p-8 md:p-12 rounded-2xl shadow-2xl max-w-2xl mx-auto">
+            <div class="text-center mb-8">
+                <h2 class="text-3xl font-bold mb-2">Challenge Complete, <span id="result-player-name"
+                        class="text-metanoia-primary"></span>!</h2>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-8">
+                <div class="bg-slate-900/50 rounded-xl p-4 text-center border border-slate-700">
+                    <div class="text-slate-400 text-sm mb-1">Total Time</div>
+                    <div class="text-3xl font-bold text-white" id="final-time">00:00:000</div>
+                </div>
+                <div
+                    class="bg-slate-900/50 rounded-xl p-4 text-center border border-metanoia-primary/30 shadow-[0_0_15px_rgba(139,92,246,0.15)]">
+                    <div class="text-slate-400 text-sm mb-1">Final WPM</div>
+                    <div class="text-3xl font-bold text-metanoia-primary" id="final-wpm">0</div>
+                </div>
+                <div class="bg-slate-900/50 rounded-xl p-4 text-center border border-slate-700">
+                    <div class="text-slate-400 text-sm mb-1">Accuracy</div>
+                    <div class="text-3xl font-bold text-white" id="final-accuracy">0%</div>
+                </div>
+                <div class="bg-slate-900/50 rounded-xl p-4 text-center border border-slate-700">
+                    <div class="text-slate-400 text-sm mb-1">Correct Chars</div>
+                    <div class="text-3xl font-bold text-metanoia-accent" id="final-correct">0</div>
+                </div>
+                <div class="bg-slate-900/50 rounded-xl p-4 text-center border border-slate-700">
+                    <div class="text-slate-400 text-sm mb-1">Mistakes</div>
+                    <div class="text-3xl font-bold text-metanoia-error" id="final-mistakes">0</div>
+                </div>
+            </div>
+
+            <div class="bg-slate-900/50 p-4 rounded-lg mb-8 text-center text-sm text-slate-400 border border-slate-700">
+                <i class="fas fa-info-circle mr-1"></i> Data validated. Status: <span
+                    class="text-metanoia-accent font-semibold" id="validation-status">Genuine</span>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                <button id="new-participant-btn"
+                    class="bg-slate-700 hover:bg-slate-600 text-white font-bold py-3 px-8 rounded-lg transition-colors">
+                    <i class="fas fa-user-plus mr-2"></i> New Participant
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- DATA & CONFIG ---
+        const MAX_TIME = 600; // 10 minutes in seconds
+        const PARAGRAPHS = [
+            "The history of computing is longer than the history of computing hardware and modern computing technology and includes the history of methods intended for pen and paper or for chalk and slate, with or without the aid of tables. The abacus was initially used for arithmetic tasks. The Roman abacus was developed from devices used in Babylonia as early as 2400 BC. Since then, many other forms of reckoning boards or tables have been invented. In a medieval European counting house, a checkered cloth would be placed on a table, and markers moved around on it according to certain rules, as an aid to calculating sums of money. The slide rule was invented in the 1620s and was widely used until the emergence of the electronic pocket calculator in the 1970s. During the twentieth century, several electrical devices were created to perform complex calculations, such as the differential analyzer. The first general-purpose electronic digital computer, the ENIAC, was built in the 1940s. It was a massive machine, consuming vast amounts of power and requiring constant maintenance, but it paved the way for the microprocessors that power our world today. The evolution of programming languages, from assembly to modern high-level languages like Python and JavaScript, has democratized software development.",
+            "Space exploration is the physical exploration of outer space, both by human spaceflights and by robotic spacecraft. While the observation of objects in space, known as astronomy, predates reliable recorded history, it was the development of large and relatively efficient rockets during the mid-twentieth century that allowed physical space exploration to become a reality. Common rationales for exploring space include advancing scientific research, national prestige, uniting different nations, ensuring the future survival of humanity, and developing military and strategic advantages against other countries. The Space Age began with the launch of the Soviet Union's Sputnik 1 in 1957. This was followed by the Apollo 11 moon landing in 1969, a defining moment in human history. Today, space exploration is no longer limited to government agencies. Private companies are making significant strides in developing reusable rockets and planning missions to Mars. The deployment of the James Webb Space Telescope has revolutionized our understanding of the early universe, peering through cosmic dust to capture images of galaxies formed billions of years ago. As we continue to push the boundaries of what is possible, the dream of becoming a multi-planetary species feels increasingly within reach.",
+            "The Industrial Revolution was the transition to new manufacturing processes in Great Britain, continental Europe, and the United States, that occurred during the period from around 1760 to about 1820-1840. This transition included going from hand production methods to machines; new chemical manufacturing and iron production processes; the increasing use of water power and steam power; the development of machine tools; and the rise of the mechanized factory system. The Industrial Revolution also led to an unprecedented rise in the rate of population growth. Textiles were the dominant industry of the Industrial Revolution in terms of employment, value of output, and capital invested. The textile industry was also the first to use modern production methods. The profound economic and social changes brought about by the Industrial Revolution fundamentally altered the way people lived and worked. Urbanization accelerated as people flocked to cities seeking factory jobs, leading to overcrowded living conditions and sparking later movements for labor rights and public health reforms. Innovations in transportation, such as canals and eventually railways, facilitated the rapid movement of goods and raw materials, further fueling economic expansion."
+        ];
+
+        // --- STATE VARIABLES ---
+        let currentText = "";
+        let startTime = 0;
+        let timeElapsed = 0;
+        let timerInterval = null;
+        let isTyping = false;
+
+        let charIndex = 0;
+        let mistakes = 0;
+        let totalTypedChars = 0;
+
+        // Player info
+        let playerData = { name: '' };
+
+        // --- DOM ELEMENTS ---
+        // Views
+        const regView = document.getElementById('registration-view');
+        const typingView = document.getElementById('typing-view');
+        const resultsView = document.getElementById('results-view');
+
+        // Inputs & Forms
+        const startForm = document.getElementById('start-form');
+        const playerNameInput = document.getElementById('player-name');
+        const hiddenInput = document.getElementById('hidden-input');
+
+        // Typing Area
+        const textDisplay = document.getElementById('typing-text');
+        const textContainer = document.getElementById('text-container');
+        const focusOverlay = document.getElementById('focus-overlay');
+
+        // Stats
+        const timeDisplay = document.getElementById('time-display');
+        const wpmDisplay = document.getElementById('wpm-display');
+        const accuracyDisplay = document.getElementById('accuracy-display');
+        const errorsDisplay = document.getElementById('errors-display');
+
+        // Results
+        const finalTime = document.getElementById('final-time');
+        const finalWpm = document.getElementById('final-wpm');
+        const finalAccuracy = document.getElementById('final-accuracy');
+        const finalCorrect = document.getElementById('final-correct');
+        const finalMistakes = document.getElementById('final-mistakes');
+        const resultPlayerName = document.getElementById('result-player-name');
+        const validationStatus = document.getElementById('validation-status');
+
+        // Buttons
+        const newParticipantBtn = document.getElementById('new-participant-btn');
+
+        // --- INITIALIZATION ---
+
+        // Form Submit
+        startForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            playerData.name = playerNameInput.value.trim();
+
+            if (playerData.name) {
+                // Request Fullscreen on start to hide browser tabs and window
+                if (document.documentElement.requestFullscreen) {
+                    document.documentElement.requestFullscreen().catch((err) => {
+                        console.warn(`Error attempting to enable fullscreen: ${err.message}`);
+                    });
+                }
+
+                switchView(regView, typingView);
+                initChallenge();
+            }
+        });
+
+        // Anti-cheat mechanisms
+        hiddenInput.addEventListener('paste', e => e.preventDefault());
+        hiddenInput.addEventListener('drop', e => e.preventDefault());
+
+        // Focus handling
+        textContainer.addEventListener('click', focusInput);
+        document.addEventListener('keydown', (e) => {
+            if (typingView.classList.contains('hidden')) return;
+
+            // Prevent default behavior of tab to disable skipping/restarting
+            if (e.key === 'Tab') {
+                e.preventDefault();
+            } else if (document.activeElement !== hiddenInput) {
+                focusInput();
+            }
+        });
+
+        hiddenInput.addEventListener('focus', () => {
+            focusOverlay.style.opacity = '0';
+            focusOverlay.style.pointerEvents = 'none';
+        });
+
+        hiddenInput.addEventListener('blur', () => {
+            if (!typingView.classList.contains('hidden')) {
+                focusOverlay.style.opacity = '1';
+                focusOverlay.style.pointerEvents = 'auto';
+            }
+        });
+
+        // Typing logic
+        hiddenInput.addEventListener('input', handleTyping);
+
+        // Buttons
+        newParticipantBtn.addEventListener('click', () => window.location.reload());
+
+        // --- CORE FUNCTIONS ---
+
+        function switchView(hideView, showView) {
+            hideView.classList.add('hidden');
+            hideView.classList.remove('flex'); // Adjust for flex containers
+
+            if (showView.id === 'typing-view') {
+                showView.classList.remove('hidden');
+                showView.classList.add('flex');
+            } else {
+                showView.classList.remove('hidden');
+            }
+        }
+
+        function loadRandomParagraph() {
+            const randomIndex = Math.floor(Math.random() * PARAGRAPHS.length);
+            currentText = PARAGRAPHS[randomIndex];
+            textDisplay.innerHTML = "";
+
+            currentText.split('').forEach(char => {
+                let span = document.createElement('span');
+                span.innerText = char;
+                span.classList.add('char');
+                textDisplay.appendChild(span);
+            });
+
+            // Set initial cursor
+            const firstChar = textDisplay.querySelector('span');
+            if (firstChar) {
+                firstChar.classList.add('active');
+            }
+        }
+
+        function initChallenge() {
+            loadRandomParagraph();
+            resetStats();
+            hiddenInput.value = "";
+            focusInput();
+            if (resultsView.classList.contains('hidden') === false) {
+                switchView(resultsView, typingView);
+            }
+
+            // Start timer automatically as soon as the challenge interface loads
+            isTyping = true;
+            startTime = performance.now();
+            timerInterval = setInterval(updateTimer, 10);
+        }
+
+        function focusInput() {
+            hiddenInput.focus();
+        }
+
+        function resetStats() {
+            clearInterval(timerInterval);
+            startTime = 0;
+            timeElapsed = 0;
+            charIndex = 0;
+            mistakes = 0;
+            totalTypedChars = 0;
+            isTyping = false;
+
+            timeDisplay.innerText = "00:00:000";
+            wpmDisplay.innerText = 0;
+            accuracyDisplay.innerText = '100%';
+            errorsDisplay.innerText = 0;
+        }
+
+        function handleTyping() {
+            const characters = textDisplay.querySelectorAll('span');
+            const typedText = hiddenInput.value;
+
+            // Calculate total keystrokes for accuracy (only increment if adding characters)
+            if (typedText.length > charIndex) {
+                totalTypedChars++;
+            }
+
+            // Reset all classes
+            characters.forEach(span => {
+                span.classList.remove('correct', 'incorrect', 'active');
+            });
+
+            mistakes = 0;
+            charIndex = typedText.length;
+
+            // Check correctness up to current index
+            for (let i = 0; i < typedText.length; i++) {
+                if (i >= characters.length) break; // Reached end of text
+
+                if (typedText[i] === characters[i].innerText) {
+                    characters[i].classList.add('correct');
+                } else {
+                    characters[i].classList.add('incorrect');
+                    mistakes++;
+                }
+            }
+
+            // Set cursor to next character
+            if (charIndex < characters.length) {
+                characters[charIndex].classList.add('active');
+            }
+
+            // End game if text is completed perfectly or end reached
+            if (charIndex >= characters.length) {
+                clearInterval(timerInterval);
+                finishChallenge(false);
+            }
+
+            updateLiveStats();
+        }
+
+        function updateTimer() {
+            const currentTime = performance.now();
+            timeElapsed = (currentTime - startTime) / 1000;
+
+            // Format to MM:SS:Millisecond
+            const minutes = Math.floor(timeElapsed / 60);
+            const seconds = Math.floor(timeElapsed % 60);
+            const milliseconds = Math.floor((timeElapsed % 1) * 1000);
+            timeDisplay.innerText = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}:${milliseconds.toString().padStart(3, '0')}`;
+
+            updateLiveStats();
+
+            // End game if maximum time is reached
+            if (timeElapsed >= MAX_TIME) {
+                clearInterval(timerInterval);
+                timeElapsed = MAX_TIME; // Clamp to exact max time
+                timeDisplay.innerText = `10:00:000`;
+                finishChallenge(true);
+            }
+        }
+
+        function updateLiveStats() {
+            errorsDisplay.innerText = mistakes;
+
+            // Calculate WPM: (Correct Characters / 5) / Time elapsed in minutes
+            // Prevent Infinity by ensuring timeElapsed > 0
+            if (timeElapsed > 0) {
+                const correctChars = Math.max(0, charIndex - mistakes);
+                let wpm = Math.round(((correctChars / 5) / timeElapsed) * 60);
+                wpm = wpm < 0 || isNaN(wpm) || wpm === Infinity ? 0 : wpm;
+                wpmDisplay.innerText = wpm;
+            }
+
+            // Calculate Accuracy
+            if (totalTypedChars > 0) {
+                const correctKeystrokes = Math.max(0, totalTypedChars - mistakes);
+                let accuracy = Math.round((correctKeystrokes / totalTypedChars) * 100);
+                accuracy = accuracy < 0 ? 0 : accuracy;
+                accuracyDisplay.innerText = accuracy + '%';
+            }
+        }
+
+        function finishChallenge(isTimeout = false) {
+            isTyping = false;
+            hiddenInput.blur();
+            clearInterval(timerInterval);
+
+            // Final Calculations
+            const finalTimeElapsed = timeElapsed <= 0 ? 0.001 : timeElapsed; // prevent division by zero
+            const correctChars = Math.max(0, charIndex - mistakes);
+
+            let wpm = Math.round(((correctChars / 5) / finalTimeElapsed) * 60);
+            wpm = wpm < 0 || isNaN(wpm) ? 0 : wpm;
+
+            let accuracy = 100;
+            if (totalTypedChars > 0) {
+                accuracy = Math.round(((totalTypedChars - mistakes) / totalTypedChars) * 100);
+            }
+
+            // Basic Anti-Cheat Validation & Status
+            let isComplete = charIndex >= textDisplay.querySelectorAll('span').length;
+
+            if (isTimeout && !isComplete) {
+                validationStatus.innerText = "Incomplete (Time Up)";
+                validationStatus.className = "text-metanoia-error font-semibold";
+            } else if (wpm > 250) {
+                validationStatus.innerText = "Flagged (Bot behavior detected)";
+                validationStatus.className = "text-metanoia-error font-semibold";
+            } else if (totalTypedChars === 0) {
+                validationStatus.innerText = "Invalid (No typing detected)";
+                validationStatus.className = "text-metanoia-error font-semibold";
+            } else if (!isComplete) {
+                validationStatus.innerText = "Incomplete";
+                validationStatus.className = "text-metanoia-error font-semibold";
+            } else {
+                validationStatus.innerText = "Genuine & Complete";
+                validationStatus.className = "text-metanoia-accent font-semibold";
+            }
+
+            // Format Final Time with milliseconds
+            const minutes = Math.floor(finalTimeElapsed / 60);
+            const seconds = Math.floor(finalTimeElapsed % 60);
+            const milliseconds = Math.floor((finalTimeElapsed % 1) * 1000);
+            const formattedTime = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}:${milliseconds.toString().padStart(3, '0')}`;
+
+            // Update DOM
+            resultPlayerName.innerText = `${playerData.name}`;
+            finalTime.innerText = formattedTime;
+            finalWpm.innerText = wpm;
+            finalAccuracy.innerText = accuracy + '%';
+            finalCorrect.innerText = correctChars;
+            finalMistakes.innerText = mistakes;
+
+            switchView(typingView, resultsView);
+        }
+
+    </script>
+</body>
+
+</html>
